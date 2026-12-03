@@ -39,10 +39,7 @@ public sealed partial class SoundItemViewModel : ObservableObject
     public partial bool IsEnabled { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(VolumeText))]
     public partial double Volume { get; set; }
-
-    public string VolumeText => $"{Math.Round(Volume * 100)}%";
 
     partial void OnIsEnabledChanged(bool value)
     {

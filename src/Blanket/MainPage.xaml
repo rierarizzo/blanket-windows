@@ -4,10 +4,15 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:converters="using:Blanket.Converters"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModels="using:Blanket.ViewModels"
     Background="Transparent"
     mc:Ignorable="d">
+
+    <Page.Resources>
+        <converters:VolumePercentConverter x:Key="VolumePercentConverter" />
+    </Page.Resources>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid
@@ -64,10 +69,18 @@
                         <Slider
                             Width="140"
                             AutomationProperties.Name="Master volume"
+                            IsThumbToolTipEnabled="False"
                             Maximum="1"
                             Minimum="0"
                             StepFrequency="0.01"
                             Value="{x:Bind ViewModel.MasterVolume, Mode=TwoWay}" />
+                        <TextBlock
+                            Width="36"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Style="{StaticResource CaptionTextBlockStyle}"
+                            Text="{x:Bind ViewModel.MasterVolume, Mode=OneWay, Converter={StaticResource VolumePercentConverter}}"
+                            TextAlignment="Right" />
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -156,6 +169,7 @@
                                     <Slider
                                         Grid.Column="1"
                                         AutomationProperties.Name="{x:Bind VolumeAutomationName}"
+                                        IsThumbToolTipEnabled="False"
                                         Maximum="1"
                                         Minimum="0"
                                         StepFrequency="0.01"
@@ -167,7 +181,7 @@
                                         VerticalAlignment="Center"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind VolumeText, Mode=OneWay}"
+                                        Text="{x:Bind Volume, Mode=OneWay, Converter={StaticResource VolumePercentConverter}}"
                                         TextAlignment="Right" />
                                 </Grid>
                             </Grid>
