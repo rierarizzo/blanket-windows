@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Blanket (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Blanket (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

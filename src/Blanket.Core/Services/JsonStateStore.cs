@@ -1,0 +1,62 @@
+using System.Text.Json;
+using Blanket.Core.Models;
+
+namespace Blanket.Core.Services;
+
+public sealed class JsonStateStore(string filePath) : IStateStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = true
+    };
+
+    private readonly Lock _sync = new();
+    private readonly string _filePath = string.IsNullOrWhiteSpace(filePath)
+        ? throw new ArgumentException("A state file path is required.", nameof(filePath))
+        : filePath;
+
+    public AppState Load()
+    {
+        lock (_sync)
+        {
+            if (!File.Exists(_filePath))
+            {
+                return new AppState();
+            }
+
+            try
+            {
+                var state = JsonSerializer.Deserialize<AppState>(File.ReadAllText(_filePath), JsonOptions);
+                return state?.SchemaVersion == AppState.CurrentSchemaVersion ? state : new AppState();
+            }
+            catch (JsonException)
+            {
+                return new AppState();
+            }
+            catch (IOException)
+            {
+                return new AppState();
+            }
+        }
+    }
+
+    public void Save(AppState state)
+    {
+        ArgumentNullException.ThrowIfNull(state);
+
+        lock (_sync)
+        {
+            var directory = Path.GetDirectoryName(_filePath);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var temporaryPath = _filePath + ".tmp";
+            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
+            File.Move(temporaryPath, _filePath, overwrite: true);
+        }
+    }
+}

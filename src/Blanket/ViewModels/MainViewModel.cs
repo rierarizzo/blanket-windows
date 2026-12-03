@@ -1,0 +1,118 @@
+using System.Collections.ObjectModel;
+using System.Diagnostics;
+using Blanket.Core;
+using Blanket.Core.Models;
+using Blanket.Core.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace Blanket.ViewModels;
+
+public sealed partial class MainViewModel : ObservableObject, IDisposable
+{
+    private readonly IAudioService _audio;
+    private readonly IStateStore _store;
+
+    public MainViewModel(IAudioService audio, IStateStore store)
+    {
+        _audio = audio;
+        _store = store;
+
+        var state = store.Load();
+        MasterVolume = Math.Clamp(state.MasterVolume, 0, 1);
+
+        foreach (var definition in BuiltInSounds.All)
+        {
+            state.Sounds.TryGetValue(definition.Id, out var saved);
+            var item = new SoundItemViewModel(
+                definition,
+                audio,
+                saved?.IsEnabled ?? false,
+                saved?.Volume ?? 0.5);
+
+            item.EnabledChanged += OnSoundEnabledChanged;
+            Sounds.Add(item);
+        }
+
+        HasActiveSounds = Sounds.Any(sound => sound.IsEnabled);
+        _audio.SetMasterVolume(MasterVolume);
+    }
+
+    public ObservableCollection<SoundItemViewModel> Sounds { get; } = [];
+
+    [ObservableProperty]
+    public partial double MasterVolume { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PlayPauseGlyph))]
+    [NotifyPropertyChangedFor(nameof(PlayPauseText))]
+    public partial bool IsPlaying { get; set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(TogglePlaybackCommand))]
+    public partial bool HasActiveSounds { get; set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasError))]
+    public partial string? ErrorMessage { get; set; }
+
+    public string PlayPauseGlyph => IsPlaying ? "\uE769" : "\uE768";
+
+    public string PlayPauseText => IsPlaying ? "Pause" : "Play";
+
+    public bool HasError => !string.IsNullOrEmpty(ErrorMessage);
+
+    [RelayCommand(CanExecute = nameof(HasActiveSounds))]
+    private void TogglePlayback()
+    {
+        try
+        {
+            if (IsPlaying)
+            {
+                _audio.Pause();
+                IsPlaying = false;
+            }
+            else
+            {
+                _audio.Play();
+                IsPlaying = true;
+            }
+
+            ErrorMessage = null;
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine(exception);
+            IsPlaying = false;
+            ErrorMessage = "Playback could not start. Check your audio output and try again.";
+        }
+    }
+
+    partial void OnMasterVolumeChanged(double value) => _audio.SetMasterVolume(value);
+
+    public void Dispose()
+    {
+        _store.Save(new AppState
+        {
+            MasterVolume = MasterVolume,
+            Sounds = Sounds.ToDictionary(
+                sound => sound.Id,
+                sound => new SoundState
+                {
+                    IsEnabled = sound.IsEnabled,
+                    Volume = sound.Volume
+                })
+        });
+    }
+
+    private void OnSoundEnabledChanged(object? sender, EventArgs args)
+    {
+        HasActiveSounds = Sounds.Any(sound => sound.IsEnabled);
+
+        if (!HasActiveSounds && IsPlaying)
+        {
+            _audio.Pause();
+            IsPlaying = false;
+        }
+    }
+}
