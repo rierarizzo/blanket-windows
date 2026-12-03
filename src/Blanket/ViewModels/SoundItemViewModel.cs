@@ -16,6 +16,7 @@ public sealed partial class SoundItemViewModel : ObservableObject
     {
         Definition = definition;
         _audio = audio;
+        IconUri = new Uri($"ms-appx:///Assets/Icons/{definition.IconFileName}");
         Volume = Math.Clamp(volume, 0, 1);
         IsEnabled = isEnabled;
     }
@@ -26,7 +27,7 @@ public sealed partial class SoundItemViewModel : ObservableObject
 
     public string Title => Definition.Title;
 
-    public string Glyph => Definition.Glyph;
+    public Uri IconUri { get; }
 
     public string ToggleAutomationName => $"Turn {Title} on or off";
 

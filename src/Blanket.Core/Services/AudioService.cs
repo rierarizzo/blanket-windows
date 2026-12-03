@@ -112,16 +112,21 @@ public sealed class AudioService : IAudioService
         var definition = _definitions[soundId];
         var reader = new VorbisWaveReader(Path.Combine(_soundsDirectory, definition.FileName));
 
-        if (reader.WaveFormat.SampleRate != MixFormat.SampleRate ||
-            reader.WaveFormat.Channels != MixFormat.Channels)
+        if (reader.WaveFormat.Channels != MixFormat.Channels)
         {
             reader.Dispose();
             throw new InvalidOperationException(
-                $"'{definition.Title}' must be {MixFormat.SampleRate} Hz stereo.");
+                $"'{definition.Title}' must be stereo.");
         }
 
         var looping = new LoopingSampleProvider(reader, () => reader.Position = 0);
-        var volume = new SmoothedVolumeSampleProvider(looping, 0);
+        ISampleProvider samples = looping;
+        if (reader.WaveFormat.SampleRate != MixFormat.SampleRate)
+        {
+            samples = new WdlResamplingSampleProvider(looping, MixFormat.SampleRate);
+        }
+
+        var volume = new SmoothedVolumeSampleProvider(samples, 0);
         _mixer.AddMixerInput(volume);
 
         var channel = new SoundChannel(reader, volume);

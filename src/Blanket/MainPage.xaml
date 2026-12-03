@@ -116,10 +116,15 @@
                                         Height="40"
                                         Background="{ThemeResource ControlFillColorDefaultBrush}"
                                         CornerRadius="8">
-                                        <FontIcon
-                                            FontSize="20"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                            Glyph="{x:Bind Glyph}" />
+                                        <Image
+                                            Width="24"
+                                            Height="24"
+                                            Opacity="0.85"
+                                            Stretch="Uniform">
+                                            <Image.Source>
+                                                <SvgImageSource UriSource="{x:Bind IconUri}" />
+                                            </Image.Source>
+                                        </Image>
                                     </Border>
 
                                     <TextBlock

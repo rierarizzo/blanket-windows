@@ -7,6 +7,8 @@ This repository is an unofficial project built on top of the following work.
 - **Blanket** — Copyright Rafael Mardojai CM and contributors.
   Licensed under GPL-3.0-or-later.
   https://github.com/rafaelmardojai/blanket
+- The upstream application icon and sound icons are distributed under
+  GPL-3.0-or-later.
 - Built-in sound files retain their own licenses. See
   [SOUNDS_LICENSING.md](SOUNDS_LICENSING.md).
 

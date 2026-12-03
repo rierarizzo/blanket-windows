@@ -9,8 +9,9 @@ built with WinUI 3 and Windows App SDK.
 
 ## Status
 
-Early first milestone. The app currently mixes Rain, Fireplace and Wind from a
-single WASAPI output, with independent volume controls and persisted state.
+Early milestone. The app includes all 14 built-in Blanket sounds, mixed from a
+single WASAPI output with independent volume controls and persisted state.
+Sounds with a different sample rate are resampled to the mixer format.
 
 ## Requirements
 
@@ -47,9 +48,9 @@ dotnet test tests/Blanket.Core.Tests/Blanket.Core.Tests.csproj
 
 ## Attribution and licensing
 
-- Application code and the upstream Blanket icon are distributed under
-  **GPL-3.0-or-later**; see [LICENSE](LICENSE).
-- Sound files keep their individual licenses; see
-  [SOUNDS_LICENSING.md](SOUNDS_LICENSING.md).
+- Application code, the upstream Blanket icon and the sound icons are
+  distributed under **GPL-3.0-or-later**; see [LICENSE](LICENSE).
+- Sound files are distributed unmodified and keep their individual licenses;
+  see [SOUNDS_LICENSING.md](SOUNDS_LICENSING.md).
 - Third-party dependencies retain their respective licenses; see
   [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
