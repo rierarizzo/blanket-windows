@@ -19,6 +19,9 @@ public sealed partial class SoundItemViewModel : ObservableObject
         IconUri = new Uri($"ms-appx:///Assets/Icons/{definition.IconFileName}");
         Volume = Math.Clamp(volume, 0, 1);
         IsEnabled = isEnabled;
+        // The property setters above skip the callback when the value equals the default,
+        // so a saved volume of 0 would never reach the audio engine.
+        _audio.SetSoundVolume(Id, Volume);
     }
 
     public SoundDefinition Definition { get; }
@@ -35,6 +38,10 @@ public sealed partial class SoundItemViewModel : ObservableObject
 
     public event EventHandler? EnabledChanged;
 
+    public event EventHandler<Exception>? Failed;
+
+    public Exception? LastAudioError { get; private set; }
+
     [ObservableProperty]
     public partial bool IsEnabled { get; set; }
 
@@ -43,7 +50,22 @@ public sealed partial class SoundItemViewModel : ObservableObject
 
     partial void OnIsEnabledChanged(bool value)
     {
-        _audio.SetSoundEnabled(Id, value);
+        try
+        {
+            _audio.SetSoundEnabled(Id, value);
+        }
+        catch (Exception exception)
+        {
+            LastAudioError = exception;
+            if (value)
+            {
+                IsEnabled = false;
+            }
+
+            Failed?.Invoke(this, exception);
+            return;
+        }
+
         EnabledChanged?.Invoke(this, EventArgs.Empty);
     }
 

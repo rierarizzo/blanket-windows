@@ -29,6 +29,15 @@ public sealed class SmoothedVolumeSampleProvider : ISampleProvider
 
     public int Read(Span<float> buffer)
     {
+        // A channel that is silent keeps its mixer input, so skip the decode to save the CPU.
+        // Playback resumes where it stopped, which looping ambience does not mind.
+        var target = Volatile.Read(ref _targetVolume);
+        if (_gain == 0 && target == 0)
+        {
+            buffer.Clear();
+            return buffer.Length;
+        }
+
         var read = _source.Read(buffer);
         if (read == 0)
         {
@@ -37,7 +46,6 @@ public sealed class SmoothedVolumeSampleProvider : ISampleProvider
 
         var channels = WaveFormat.Channels;
         var gain = _gain;
-        var target = Volatile.Read(ref _targetVolume);
 
         for (var frame = 0; frame + channels <= read; frame += channels)
         {

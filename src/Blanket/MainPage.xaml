@@ -82,6 +82,7 @@
                             Text="{x:Bind ViewModel.MasterVolume, Mode=OneWay, Converter={StaticResource VolumePercentConverter}}"
                             TextAlignment="Right" />
                     </StackPanel>
+
                 </StackPanel>
             </Grid>
 

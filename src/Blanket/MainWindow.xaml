@@ -19,6 +19,8 @@
 
         <TitleBar
             x:Name="AppTitleBar"
+            IsPaneToggleButtonVisible="True"
+            PaneToggleRequested="OnPaneToggleRequested"
             Subtitle="Listen to different sounds"
             Title="Blanket">
             <TitleBar.IconSource>
@@ -26,6 +28,23 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <Frame x:Name="RootFrame" Grid.Row="1" />
+        <NavigationView
+            x:Name="RootNavigationView"
+            Grid.Row="1"
+            ExpandedModeThresholdWidth="800"
+            IsBackButtonVisible="Collapsed"
+            IsPaneToggleButtonVisible="False"
+            IsSettingsVisible="True"
+            OpenPaneLength="220"
+            SelectionChanged="OnNavigationSelectionChanged">
+            <NavigationView.MenuItems>
+                <NavigationViewItem
+                    Content="Sounds"
+                    Icon="Volume"
+                    Tag="Sounds" />
+            </NavigationView.MenuItems>
+
+            <Frame x:Name="RootFrame" />
+        </NavigationView>
     </Grid>
 </Window>

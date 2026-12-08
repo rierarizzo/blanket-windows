@@ -8,5 +8,7 @@ public sealed class AppState
 
     public double MasterVolume { get; set; } = 0.7;
 
+    public string Theme { get; set; } = "System";
+
     public Dictionary<string, SoundState> Sounds { get; set; } = [];
 }

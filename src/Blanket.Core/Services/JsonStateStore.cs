@@ -29,7 +29,9 @@ public sealed class JsonStateStore(string filePath) : IStateStore
             try
             {
                 var state = JsonSerializer.Deserialize<AppState>(File.ReadAllText(_filePath), JsonOptions);
-                return state?.SchemaVersion == AppState.CurrentSchemaVersion ? state : new AppState();
+                return state is null || state.SchemaVersion != AppState.CurrentSchemaVersion || state.Sounds is null
+                    ? new AppState()
+                    : state;
             }
             catch (JsonException)
             {

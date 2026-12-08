@@ -31,7 +31,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 saved?.Volume ?? 0.5);
 
             item.EnabledChanged += OnSoundEnabledChanged;
+            item.Failed += OnSoundFailed;
             Sounds.Add(item);
+
+            if (item.LastAudioError is not null)
+            {
+                OnSoundFailed(item, item.LastAudioError);
+            }
         }
 
         HasActiveSounds = Sounds.Any(sound => sound.IsEnabled);
@@ -90,19 +96,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnMasterVolumeChanged(double value) => _audio.SetMasterVolume(value);
 
-    public void Dispose()
+    public void Dispose() => SaveState();
+
+    private void SaveState()
     {
-        _store.Save(new AppState
+        try
         {
-            MasterVolume = MasterVolume,
-            Sounds = Sounds.ToDictionary(
+            var state = _store.Load();
+            state.MasterVolume = MasterVolume;
+            state.Sounds = Sounds.ToDictionary(
                 sound => sound.Id,
                 sound => new SoundState
                 {
                     IsEnabled = sound.IsEnabled,
                     Volume = sound.Volume
-                })
-        });
+                });
+            _store.Save(state);
+        }
+        catch (Exception exception)
+        {
+            Debug.WriteLine(exception);
+        }
+    }
+
+    private void OnSoundFailed(object? sender, Exception exception)
+    {
+        Debug.WriteLine(exception);
+        var title = (sender as SoundItemViewModel)?.Title ?? "A sound";
+        ErrorMessage = $"'{title}' could not be loaded. Reinstall the app to repair its audio files.";
     }
 
     private void OnSoundEnabledChanged(object? sender, EventArgs args)
@@ -114,5 +135,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _audio.Pause();
             IsPlaying = false;
         }
+
+        SaveState();
     }
 }

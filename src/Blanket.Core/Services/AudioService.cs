@@ -141,12 +141,23 @@ public sealed class AudioService : IAudioService
             return;
         }
 
-        _player = new WasapiPlayerBuilder()
+        var player = new WasapiPlayerBuilder()
             .WithSharedMode()
             .WithLatency(200)
             .Build();
 
-        _player.Init(_masterVolume.ToWaveProvider());
+        try
+        {
+            player.Init(_masterVolume.ToWaveProvider());
+        }
+        catch
+        {
+            // A player that failed to initialize must not be cached, or every retry fails too.
+            player.Dispose();
+            throw;
+        }
+
+        _player = player;
     }
 
     private void EnsureDefinition(string soundId)

@@ -9,7 +9,6 @@ public sealed partial class MainPage : Page
     {
         ViewModel = viewModel;
         InitializeComponent();
-        DataContext = viewModel;
     }
 
     public MainViewModel ViewModel { get; }
