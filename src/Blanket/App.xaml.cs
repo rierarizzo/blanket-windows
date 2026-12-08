@@ -74,6 +74,13 @@ public partial class App : Application
         }
 
         content.RequestedTheme = theme;
+
+        // High Contrast supplies its own caption button colors; overriding them hides it.
+        if (new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast)
+        {
+            return;
+        }
+
         Windows.UI.Color? foreground = theme switch
         {
             ElementTheme.Light => Colors.Black,

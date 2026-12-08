@@ -3,8 +3,9 @@
     x:Class="Blanket.MainPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:converters="using:Blanket.Converters"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Blanket"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:viewModels="using:Blanket.ViewModels"
     Background="Transparent"
@@ -12,14 +13,25 @@
 
     <Page.Resources>
         <converters:VolumePercentConverter x:Key="VolumePercentConverter" />
+
+        <!-- Neutral mixer tracks, so the accent is left for state: active card and switch. -->
+        <SolidColorBrush
+            x:Key="CardEnabledBackgroundBrush"
+            Color="{ThemeResource SystemAccentColor}"
+            Opacity="0.12" />
+        <SolidColorBrush x:Key="SliderTrackValueFill" Color="{ThemeResource TextFillColorSecondary}" />
+        <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="{ThemeResource TextFillColorSecondary}" />
+        <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="{ThemeResource TextFillColorPrimary}" />
     </Page.Resources>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <Grid
+            x:Name="ContentGrid"
             MaxWidth="1200"
-            Padding="32,28,32,48"
+            Padding="16,20,16,40"
             HorizontalAlignment="Stretch"
-            RowSpacing="20">
+            RowSpacing="20"
+            SizeChanged="OnLayoutSizeChanged">
 
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -27,11 +39,15 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid ColumnSpacing="24">
+            <Grid ColumnSpacing="24" RowSpacing="12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
                 <StackPanel Spacing="4" VerticalAlignment="Center">
                     <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Sounds" />
@@ -40,16 +56,24 @@
                         Style="{StaticResource BodyTextBlockStyle}"
                         Text="Mix a space that helps you focus or rest."
                         TextWrapping="Wrap" />
+                    <TextBlock
+                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                        Style="{StaticResource CaptionTextBlockStyle}"
+                        Text="Turn on a sound to start."
+                        Visibility="{x:Bind local:MainPage.VisibleWhenFalse(ViewModel.HasActiveSounds), Mode=OneWay}" />
                 </StackPanel>
 
                 <StackPanel
-                    Grid.Column="1"
-                    VerticalAlignment="Center"
+                    x:Name="HeaderCommands"
+                    Grid.Row="1"
+                    HorizontalAlignment="Left"
                     Orientation="Horizontal"
-                    Spacing="12">
+                    Spacing="12"
+                    VerticalAlignment="Center">
                     <Button
                         Width="40"
                         Height="40"
+                        AccessKey="P"
                         AutomationProperties.Name="{x:Bind ViewModel.PlayPauseText, Mode=OneWay}"
                         Command="{x:Bind ViewModel.TogglePlaybackCommand}"
                         Padding="0"
@@ -83,6 +107,16 @@
                             TextAlignment="Right" />
                     </StackPanel>
 
+                    <Button
+                        Width="40"
+                        Height="40"
+                        AccessKey="S"
+                        AutomationProperties.Name="Settings"
+                        Click="OnSettingsClick"
+                        Padding="0"
+                        ToolTipService.ToolTip="Settings">
+                        <FontIcon FontSize="16" Glyph="&#xE713;" />
+                    </Button>
                 </StackPanel>
             </Grid>
 
@@ -99,95 +133,114 @@
                     <UniformGridLayout
                         ItemsStretch="Fill"
                         MinColumnSpacing="16"
-                        MinItemHeight="140"
+                        MinItemHeight="124"
                         MinItemWidth="260"
                         MinRowSpacing="16" />
                 </ItemsRepeater.Layout>
 
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate x:DataType="viewModels:SoundItemViewModel">
-                        <Border
-                            Padding="16"
-                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                            BorderThickness="1"
-                            CornerRadius="8">
-                            <Grid RowSpacing="16">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                        <Grid>
+                            <Border
+                                Padding="16"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8">
 
-                                <Grid ColumnSpacing="12">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
+                                <Grid RowSpacing="12">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                                    <Border
-                                        Width="40"
-                                        Height="40"
-                                        Background="{ThemeResource ControlFillColorDefaultBrush}"
-                                        CornerRadius="8">
-                                        <Image
-                                            Width="24"
-                                            Height="24"
-                                            Opacity="0.85"
-                                            Stretch="Uniform">
-                                            <Image.Source>
-                                                <SvgImageSource UriSource="{x:Bind IconUri}" />
-                                            </Image.Source>
-                                        </Image>
-                                    </Border>
+                                    <Grid ColumnSpacing="12">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
 
-                                    <TextBlock
-                                        Grid.Column="1"
-                                        VerticalAlignment="Center"
-                                        Style="{StaticResource BodyStrongTextBlockStyle}"
-                                        Text="{x:Bind Title}" />
+                                        <Border
+                                            Width="44"
+                                            Height="44"
+                                            VerticalAlignment="Center"
+                                            Background="{ThemeResource ControlFillColorDefaultBrush}"
+                                            CornerRadius="8">
+                                            <Grid>
+                                                <Border
+                                                    Background="{ThemeResource CardEnabledBackgroundBrush}"
+                                                    CornerRadius="8"
+                                                    Visibility="{x:Bind local:MainPage.VisibleWhenTrue(IsEnabled), Mode=OneWay}" />
+                                                <Image
+                                                    Width="28"
+                                                    Height="28"
+                                                    Opacity="{x:Bind local:MainPage.IconEmphasis(IsEnabled), Mode=OneWay}"
+                                                    Stretch="Uniform">
+                                                    <Image.Source>
+                                                        <SvgImageSource UriSource="{x:Bind IconUri}" />
+                                                    </Image.Source>
+                                                </Image>
+                                            </Grid>
+                                        </Border>
 
-                                    <ToggleSwitch
-                                        Grid.Column="2"
-                                        MinWidth="0"
-                                        VerticalAlignment="Center"
-                                        AutomationProperties.Name="{x:Bind ToggleAutomationName}"
-                                        IsOn="{x:Bind IsEnabled, Mode=TwoWay}" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            VerticalAlignment="Center"
+                                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                                            Text="{x:Bind Title}" />
+
+                                        <ToggleSwitch
+                                            Grid.Column="2"
+                                            MinWidth="0"
+                                            VerticalAlignment="Center"
+                                            AutomationProperties.Name="{x:Bind ToggleAutomationName}"
+                                            IsOn="{x:Bind IsEnabled, Mode=TwoWay}"
+                                            OffContent=""
+                                            OnContent="" />
+                                    </Grid>
+
+                                    <Grid Grid.Row="1" ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <FontIcon
+                                            FontSize="14"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Glyph="&#xE767;" />
+
+                                        <Slider
+                                            Grid.Column="1"
+                                            AutomationProperties.Name="{x:Bind VolumeAutomationName}"
+                                            IsThumbToolTipEnabled="False"
+                                            Maximum="1"
+                                            Minimum="0"
+                                            StepFrequency="0.01"
+                                            Value="{x:Bind Volume, Mode=TwoWay}" />
+
+                                        <TextBlock
+                                            Grid.Column="2"
+                                            Width="36"
+                                            VerticalAlignment="Center"
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                            Style="{StaticResource CaptionTextBlockStyle}"
+                                            Text="{x:Bind Volume, Mode=OneWay, Converter={StaticResource VolumePercentConverter}}"
+                                            TextAlignment="Right" />
+                                    </Grid>
                                 </Grid>
+                            </Border>
 
-                                <Grid Grid.Row="1" ColumnSpacing="8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <FontIcon
-                                        FontSize="14"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Glyph="&#xE767;" />
-
-                                    <Slider
-                                        Grid.Column="1"
-                                        AutomationProperties.Name="{x:Bind VolumeAutomationName}"
-                                        IsThumbToolTipEnabled="False"
-                                        Maximum="1"
-                                        Minimum="0"
-                                        StepFrequency="0.01"
-                                        Value="{x:Bind Volume, Mode=TwoWay}" />
-
-                                    <TextBlock
-                                        Grid.Column="2"
-                                        Width="36"
-                                        VerticalAlignment="Center"
-                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind Volume, Mode=OneWay, Converter={StaticResource VolumePercentConverter}}"
-                                        TextAlignment="Right" />
-                                </Grid>
+                            <Border
+                                BorderBrush="{ThemeResource AccentFillColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                IsHitTestVisible="False"
+                                Visibility="{x:Bind local:MainPage.VisibleWhenTrue(IsEnabled), Mode=OneWay}" />
                             </Grid>
-                        </Border>
-                    </DataTemplate>
+                        </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </Grid>

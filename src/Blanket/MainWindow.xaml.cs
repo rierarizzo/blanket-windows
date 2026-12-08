@@ -26,18 +26,26 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
-        RootFrame.Content = _mainPage;
-        RootNavigationView.SelectedItem = RootNavigationView.MenuItems[0];
+        _mainPage.SettingsRequested += OnSettingsRequested;
+        ShowSounds();
         RootFrame.Loaded += OnRootFrameLoaded;
     }
 
-    private void OnPaneToggleRequested(TitleBar sender, object args) =>
-        RootNavigationView.IsPaneOpen = !RootNavigationView.IsPaneOpen;
+    private void OnSettingsRequested(object? sender, EventArgs args)
+    {
+        RootFrame.Content = _settingsPage;
+        AppTitleBar.IsBackButtonVisible = true;
+        AppTitleBar.Subtitle = "Settings";
+    }
 
-    private void OnNavigationSelectionChanged(
-        NavigationView sender,
-        NavigationViewSelectionChangedEventArgs args) =>
-        RootFrame.Content = args.IsSettingsSelected ? _settingsPage : _mainPage;
+    private void OnBackRequested(TitleBar sender, object args) => ShowSounds();
+
+    private void ShowSounds()
+    {
+        RootFrame.Content = _mainPage;
+        AppTitleBar.IsBackButtonVisible = false;
+        AppTitleBar.Subtitle = "Listen to different sounds";
+    }
 
     private void OnRootFrameLoaded(object sender, RoutedEventArgs e)
     {

@@ -19,8 +19,9 @@
 
         <TitleBar
             x:Name="AppTitleBar"
-            IsPaneToggleButtonVisible="True"
-            PaneToggleRequested="OnPaneToggleRequested"
+            BackRequested="OnBackRequested"
+            IsBackButtonVisible="False"
+            IsPaneToggleButtonVisible="False"
             Subtitle="Listen to different sounds"
             Title="Blanket">
             <TitleBar.IconSource>
@@ -28,23 +29,10 @@
             </TitleBar.IconSource>
         </TitleBar>
 
-        <NavigationView
-            x:Name="RootNavigationView"
+        <!-- Transparent so the Mica backdrop shows through the cards. -->
+        <Frame
+            x:Name="RootFrame"
             Grid.Row="1"
-            ExpandedModeThresholdWidth="800"
-            IsBackButtonVisible="Collapsed"
-            IsPaneToggleButtonVisible="False"
-            IsSettingsVisible="True"
-            OpenPaneLength="220"
-            SelectionChanged="OnNavigationSelectionChanged">
-            <NavigationView.MenuItems>
-                <NavigationViewItem
-                    Content="Sounds"
-                    Icon="Volume"
-                    Tag="Sounds" />
-            </NavigationView.MenuItems>
-
-            <Frame x:Name="RootFrame" />
-        </NavigationView>
+            Background="Transparent" />
     </Grid>
 </Window>

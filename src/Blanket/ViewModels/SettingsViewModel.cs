@@ -10,9 +10,8 @@ public sealed class SettingsViewModel : ObservableObject
     private readonly IStateStore _store;
     private int _selectedThemeIndex;
 
-    public SettingsViewModel(MainViewModel main, IStateStore store)
+    public SettingsViewModel(IStateStore store)
     {
-        Main = main;
         _store = store;
         _selectedThemeIndex = store.Load().Theme switch
         {
@@ -24,8 +23,6 @@ public sealed class SettingsViewModel : ObservableObject
         var version = Package.Current.Id.Version;
         Version = $"{version.Major}.{version.Minor}.{version.Build}.{version.Revision}";
     }
-
-    public MainViewModel Main { get; }
 
     public string Version { get; }
 

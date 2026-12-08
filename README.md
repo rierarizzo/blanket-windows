@@ -10,7 +10,7 @@ built with WinUI 3 and Windows App SDK.
 <p align="center">
   <img
     src="docs/screenshots/main-window.png"
-    alt="Blanket main window showing the sound mixer and collapsed navigation sidebar"
+    alt="Blanket main window showing the sound mixer, with two sounds enabled"
     width="720" />
 </p>
 
