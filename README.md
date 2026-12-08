@@ -2,7 +2,7 @@
 
 > **Unofficial Windows rewrite.** Not affiliated with or endorsed by the
 > original Blanket project. Original Blanket by Rafael Mardojai CM and
-> contributors: https://github.com/rafaelmardojai/blanket
+> contributors: <https://github.com/rafaelmardojai/blanket>
 
 A native Windows 11 rewrite of [Blanket](https://github.com/rafaelmardojai/blanket),
 built with WinUI 3 and Windows App SDK.

@@ -23,4 +23,4 @@ Each sound keeps its original license and attribution.
 (*) Editing means the sound meets the
 [upstream sound guidelines](https://github.com/rafaelmardojai/blanket/blob/master/CONTRIBUTING.md#sounds).
 The complete upstream attribution list is available at
-https://github.com/rafaelmardojai/blanket/blob/master/SOUNDS_LICENSING.md.
+<https://github.com/rafaelmardojai/blanket/blob/master/SOUNDS_LICENSING.md>.
