@@ -7,7 +7,12 @@
 A native Windows 11 rewrite of [Blanket](https://github.com/rafaelmardojai/blanket),
 built with WinUI 3 and Windows App SDK.
 
-<img src="docs/screenshots/main-window.png" alt="Blanket main window showing the sound mixer and collapsed navigation sidebar" width="720" />
+<p align="center">
+  <img
+    src="docs/screenshots/main-window.png"
+    alt="Blanket main window showing the sound mixer and collapsed navigation sidebar"
+    width="720" />
+</p>
 
 ## Status
 
