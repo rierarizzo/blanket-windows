@@ -56,11 +56,6 @@
                         Style="{StaticResource BodyTextBlockStyle}"
                         Text="Mix a space that helps you focus or rest."
                         TextWrapping="Wrap" />
-                    <TextBlock
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="Turn on a sound to start."
-                        Visibility="{x:Bind local:MainPage.VisibleWhenFalse(ViewModel.HasActiveSounds), Mode=OneWay}" />
                 </StackPanel>
 
                 <StackPanel

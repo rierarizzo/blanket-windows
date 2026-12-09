@@ -16,9 +16,6 @@ public sealed partial class MainPage : Page
 
     public event EventHandler? SettingsRequested;
 
-    public static Visibility VisibleWhenFalse(bool value) =>
-        value ? Visibility.Collapsed : Visibility.Visible;
-
     public static Visibility VisibleWhenTrue(bool value) =>
         value ? Visibility.Visible : Visibility.Collapsed;
 

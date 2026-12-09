@@ -9,7 +9,7 @@
   <Identity
     Name="B67AEEA0-BE95-449A-B633-DAEDDB6BB2F8"
     Publisher="CN=Blanket"
-    Version="1.0.0.0" />
+    Version="1.0.1.0" />
 
   <Properties>
     <DisplayName>Blanket</DisplayName>
