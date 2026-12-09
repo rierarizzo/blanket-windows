@@ -69,10 +69,14 @@ public sealed partial class MainWindow : Window
     private void ResizeToDefault()
     {
         var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
+        var workArea = GetWorkArea();
         AppWindow.Resize(new SizeInt32(
-            (int)Math.Round(DefaultWindowWidth * scale),
-            (int)Math.Round(DefaultWindowHeight * scale)));
+            Math.Min((int)Math.Round(DefaultWindowWidth * scale), workArea.Width),
+            Math.Min((int)Math.Round(DefaultWindowHeight * scale), workArea.Height)));
     }
+
+    private RectInt32 GetWorkArea() =>
+        DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary).WorkArea;
 
     [DllImport("user32.dll")]
     private static extern int GetDpiForWindow(nint hwnd);
@@ -88,7 +92,12 @@ public sealed partial class MainWindow : Window
         }
 
         var scale = RootFrame.XamlRoot?.RasterizationScale ?? 1;
-        presenter.PreferredMinimumWidth = (int)Math.Round(MinimumWindowWidth * scale);
-        presenter.PreferredMinimumHeight = (int)Math.Round(MinimumWindowHeight * scale);
+        var workArea = GetWorkArea();
+        presenter.PreferredMinimumWidth = Math.Min(
+            (int)Math.Round(MinimumWindowWidth * scale),
+            workArea.Width);
+        presenter.PreferredMinimumHeight = Math.Min(
+            (int)Math.Round(MinimumWindowHeight * scale),
+            workArea.Height);
     }
 }
