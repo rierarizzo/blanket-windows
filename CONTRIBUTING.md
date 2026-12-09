@@ -15,6 +15,7 @@ requests are welcome, but the project intentionally stays small.
 
    ```powershell
    dotnet test tests/Blanket.Core.Tests/Blanket.Core.Tests.csproj
+   dotnet test tests/Blanket.Tests/Blanket.Tests.csproj
    ```
 
 3. Keep UI changes consistent with WinUI, Windows 11 accessibility and the

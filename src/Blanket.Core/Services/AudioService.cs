@@ -32,6 +32,8 @@ public sealed class AudioService : IAudioService
         _masterVolume = new SmoothedVolumeSampleProvider(_mixer, 0.7f);
     }
 
+    public event EventHandler<Exception?>? PlaybackStopped;
+
     public void SetMasterVolume(double volume)
     {
         _masterVolume.Volume = (float)Math.Clamp(volume, 0, 1);
@@ -91,8 +93,12 @@ public sealed class AudioService : IAudioService
         }
 
         _disposed = true;
-        _player?.Dispose();
-        _player = null;
+        if (_player is not null)
+        {
+            _player.PlaybackStopped -= OnPlayerPlaybackStopped;
+            _player.Dispose();
+            _player = null;
+        }
 
         foreach (var channel in _channels.Values)
         {
@@ -157,7 +163,26 @@ public sealed class AudioService : IAudioService
             throw;
         }
 
+        player.PlaybackStopped += OnPlayerPlaybackStopped;
         _player = player;
+    }
+
+    private void OnPlayerPlaybackStopped(object? sender, StoppedEventArgs args)
+    {
+        if (sender is not WasapiPlayer player)
+        {
+            return;
+        }
+
+        player.PlaybackStopped -= OnPlayerPlaybackStopped;
+        if (ReferenceEquals(_player, player))
+        {
+            _player = null;
+        }
+
+        // The play thread has already left its loop; dispose off the UI thread so the window stays responsive.
+        _ = Task.Run(player.Dispose);
+        PlaybackStopped?.Invoke(this, args.Exception);
     }
 
     private void EnsureDefinition(string soundId)

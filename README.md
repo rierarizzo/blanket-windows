@@ -45,13 +45,15 @@ dotnet run --project src/Blanket/Blanket.csproj -p:Platform=x64 -p:WinAppRunDevT
 
 ```powershell
 dotnet test tests/Blanket.Core.Tests/Blanket.Core.Tests.csproj
+dotnet test tests/Blanket.Tests/Blanket.Tests.csproj
 ```
 
 ## Project layout
 
 - `src/Blanket`: WinUI views, ViewModels and dependency-injection setup.
 - `src/Blanket.Core`: audio mixing and local state persistence.
-- `tests/Blanket.Core.Tests`: unit tests for the non-UI code.
+- `tests/Blanket.Core.Tests`: unit tests for audio and persistence.
+- `tests/Blanket.Tests`: unit tests for the ViewModels.
 
 ## Attribution and licensing
 

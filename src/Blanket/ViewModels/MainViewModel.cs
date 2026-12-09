@@ -17,6 +17,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         _audio = audio;
         _store = store;
+        _audio.PlaybackStopped += OnPlaybackStopped;
 
         var state = store.Load();
         MasterVolume = Math.Clamp(state.MasterVolume, 0, 1);
@@ -96,7 +97,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     partial void OnMasterVolumeChanged(double value) => _audio.SetMasterVolume(value);
 
-    public void Dispose() => SaveState();
+    public void Dispose()
+    {
+        _audio.PlaybackStopped -= OnPlaybackStopped;
+        SaveState();
+    }
 
     private void SaveState()
     {
@@ -128,6 +133,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void OnSoundEnabledChanged(object? sender, EventArgs args)
     {
+        var hadActiveSounds = HasActiveSounds;
         HasActiveSounds = Sounds.Any(sound => sound.IsEnabled);
 
         if (!HasActiveSounds && IsPlaying)
@@ -135,7 +141,23 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             _audio.Pause();
             IsPlaying = false;
         }
+        else if (!hadActiveSounds && HasActiveSounds && !IsPlaying)
+        {
+            TogglePlayback();
+        }
 
         SaveState();
+    }
+
+    private void OnPlaybackStopped(object? sender, Exception? exception)
+    {
+        IsPlaying = false;
+        if (exception is null)
+        {
+            return;
+        }
+
+        Debug.WriteLine(exception);
+        ErrorMessage = "Playback stopped. Check your audio output and try again.";
     }
 }
