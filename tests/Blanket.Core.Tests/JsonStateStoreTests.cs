@@ -32,7 +32,7 @@ public sealed class JsonStateStoreTests
             Assert.AreEqual("Dark", loaded.Theme);
             Assert.IsTrue(loaded.Sounds["rain"].IsEnabled);
             Assert.AreEqual(0.65, loaded.Sounds["rain"].Volume, 0.0001);
-            Assert.IsFalse(File.Exists(path + ".tmp"));
+            Assert.AreEqual(0, Directory.GetFiles(directory, "*.tmp").Length);
         }
         finally
         {

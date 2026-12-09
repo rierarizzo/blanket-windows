@@ -4,6 +4,7 @@ using Blanket.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
+using Microsoft.Windows.AppLifecycle;
 using Windows.Storage;
 
 namespace Blanket;
@@ -19,6 +20,9 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+
+        AppInstance.GetCurrent().Activated += (_, _) =>
+            _window?.DispatcherQueue.TryEnqueue(() => _window.Activate());
 
         Services = new ServiceCollection()
             .AddSingleton<IStateStore>(_ => new JsonStateStore(

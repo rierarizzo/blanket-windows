@@ -56,9 +56,17 @@ public sealed class JsonStateStore(string filePath) : IStateStore
                 Directory.CreateDirectory(directory);
             }
 
-            var temporaryPath = _filePath + ".tmp";
-            File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
-            File.Move(temporaryPath, _filePath, overwrite: true);
+            // Unique per save: separate store instances (another app instance) must not share a temp file.
+            var temporaryPath = $"{_filePath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllText(temporaryPath, JsonSerializer.Serialize(state, JsonOptions));
+                File.Move(temporaryPath, _filePath, overwrite: true);
+            }
+            finally
+            {
+                File.Delete(temporaryPath);
+            }
         }
     }
 }
