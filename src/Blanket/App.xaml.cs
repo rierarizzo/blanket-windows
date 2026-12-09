@@ -1,8 +1,10 @@
+using System.ComponentModel;
 using Blanket.Core;
 using Blanket.Core.Services;
 using Blanket.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using Windows.Storage;
@@ -14,15 +16,19 @@ public partial class App : Application
     public IServiceProvider Services { get; }
 
     private Window? _window;
+    private TrayIcon? _tray;
+    private bool _isExiting;
 
     private SettingsViewModel Settings => Services.GetRequiredService<SettingsViewModel>();
+
+    private MainViewModel ViewModel => Services.GetRequiredService<MainViewModel>();
 
     public App()
     {
         InitializeComponent();
 
         AppInstance.GetCurrent().Activated += (_, _) =>
-            _window?.DispatcherQueue.TryEnqueue(() => _window.Activate());
+            _window?.DispatcherQueue.TryEnqueue(ShowWindow);
 
         Services = new ServiceCollection()
             .AddSingleton<IStateStore>(_ => new JsonStateStore(
@@ -42,14 +48,78 @@ public partial class App : Application
     {
         Settings.ThemeChanged += OnThemeChanged;
         _window = Services.GetRequiredService<MainWindow>();
-        _window.Closed += (_, _) =>
-        {
-            Settings.ThemeChanged -= OnThemeChanged;
-            (Services as IDisposable)?.Dispose();
-        };
+        _window.AppWindow.Closing += OnWindowClosing;
+        _window.Closed += OnWindowClosed;
+        StartTrayIcon();
         ApplyTheme();
         _window.Activate();
     }
+
+    private void StartTrayIcon()
+    {
+        _tray = new TrayIcon(
+            Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"), "Blanket");
+        _tray.ShowRequested += (_, _) => ShowWindow();
+        _tray.PlayRequested += (_, _) => SetPlayback(play: true);
+        _tray.PauseRequested += (_, _) => SetPlayback(play: false);
+        _tray.CloseRequested += (_, _) => ExitApp();
+        ViewModel.PropertyChanged += OnPlaybackStateChanged;
+        UpdateTray();
+    }
+
+    private void OnWindowClosed(object sender, WindowEventArgs args)
+    {
+        Settings.ThemeChanged -= OnThemeChanged;
+        ViewModel.PropertyChanged -= OnPlaybackStateChanged;
+        _tray?.Dispose();
+        _tray = null;
+        (Services as IDisposable)?.Dispose();
+    }
+
+    // Closing while audio plays keeps the sounds running in the tray; otherwise the app quits.
+    private void OnWindowClosing(AppWindow sender, AppWindowClosingEventArgs args)
+    {
+        if (_isExiting || !ViewModel.IsPlaying)
+        {
+            return;
+        }
+
+        args.Cancel = true;
+        sender.Hide();
+    }
+
+    private void ShowWindow()
+    {
+        _window?.AppWindow.Show();
+        _window?.Activate();
+    }
+
+    private void ExitApp()
+    {
+        _isExiting = true;
+        _window?.Close();
+    }
+
+    private void SetPlayback(bool play)
+    {
+        var viewModel = ViewModel;
+        if (viewModel.IsPlaying == play || !viewModel.TogglePlaybackCommand.CanExecute(null))
+        {
+            return;
+        }
+
+        viewModel.TogglePlaybackCommand.Execute(null);
+    }
+
+    private void OnPlaybackStateChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (args.PropertyName is nameof(MainViewModel.IsPlaying) or nameof(MainViewModel.HasActiveSounds))
+        {
+            UpdateTray();
+        }
+    }
+
+    private void UpdateTray() => _tray?.Update(ViewModel.IsPlaying, ViewModel.HasActiveSounds);
 
     private void OnThemeChanged(object? sender, EventArgs args) => ApplyTheme();
 
