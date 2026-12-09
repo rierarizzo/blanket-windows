@@ -2,7 +2,6 @@ using Blanket.Core;
 using Blanket.Core.Services;
 using Blanket.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Windows.Storage;
@@ -11,42 +10,38 @@ namespace Blanket;
 
 public partial class App : Application
 {
-    public IHost Host { get; }
+    public IServiceProvider Services { get; }
 
     private Window? _window;
 
-    private SettingsViewModel Settings => Host.Services.GetRequiredService<SettingsViewModel>();
+    private SettingsViewModel Settings => Services.GetRequiredService<SettingsViewModel>();
 
     public App()
     {
         InitializeComponent();
 
-        Host = Microsoft.Extensions.Hosting.Host.CreateDefaultBuilder()
-            .UseContentRoot(AppContext.BaseDirectory)
-            .ConfigureServices(services =>
-            {
-                services.AddSingleton<IStateStore>(_ => new JsonStateStore(
-                    Path.Combine(ApplicationData.Current.LocalFolder.Path, "state.json")));
-                services.AddSingleton<IAudioService>(_ => new AudioService(
-                    BuiltInSounds.All,
-                    Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds")));
-                services.AddSingleton<MainViewModel>();
-                services.AddSingleton<SettingsViewModel>();
-                services.AddTransient<MainPage>();
-                services.AddTransient<MainWindow>();
-                services.AddTransient<SettingsPage>();
-            })
-            .Build();
+        Services = new ServiceCollection()
+            .AddSingleton<IStateStore>(_ => new JsonStateStore(
+                Path.Combine(ApplicationData.Current.LocalFolder.Path, "state.json")))
+            .AddSingleton<IAudioService>(_ => new AudioService(
+                BuiltInSounds.All,
+                Path.Combine(AppContext.BaseDirectory, "Assets", "Sounds")))
+            .AddSingleton<MainViewModel>()
+            .AddSingleton<SettingsViewModel>()
+            .AddTransient<MainPage>()
+            .AddTransient<MainWindow>()
+            .AddTransient<SettingsPage>()
+            .BuildServiceProvider();
     }
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         Settings.ThemeChanged += OnThemeChanged;
-        _window = Host.Services.GetRequiredService<MainWindow>();
+        _window = Services.GetRequiredService<MainWindow>();
         _window.Closed += (_, _) =>
         {
             Settings.ThemeChanged -= OnThemeChanged;
-            Host.Dispose();
+            (Services as IDisposable)?.Dispose();
         };
         ApplyTheme();
         _window.Activate();

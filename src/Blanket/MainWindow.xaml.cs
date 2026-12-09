@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -14,13 +15,13 @@ public sealed partial class MainWindow : Window
     private const double DefaultWindowHeight = 700;
 
     private readonly MainPage _mainPage;
-    private readonly SettingsPage _settingsPage;
+    private readonly IServiceProvider _services;
     private XamlRoot? _xamlRoot;
 
-    public MainWindow(MainPage mainPage, SettingsPage settingsPage)
+    public MainWindow(MainPage mainPage, IServiceProvider services)
     {
         _mainPage = mainPage;
-        _settingsPage = settingsPage;
+        _services = services;
         InitializeComponent();
 
         ExtendsContentIntoTitleBar = true;
@@ -36,7 +37,7 @@ public sealed partial class MainWindow : Window
 
     private void OnSettingsRequested(object? sender, EventArgs args)
     {
-        RootFrame.Content = _settingsPage;
+        RootFrame.Content = _services.GetRequiredService<SettingsPage>();
         AppTitleBar.IsBackButtonVisible = true;
         AppTitleBar.Subtitle = "Settings";
     }

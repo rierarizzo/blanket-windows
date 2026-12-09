@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
@@ -15,7 +16,8 @@ internal sealed class FirstFrameReveal
     private const uint WmWindowPosChanging = 0x0046;
     private const uint SwpShowWindow = 0x0040;
     private const int SwShow = 5;
-    private const int FramesBeforeShow = 2;
+    private const int MinimumFramesBeforeShow = 2;
+    private static readonly TimeSpan MinimumRevealWait = TimeSpan.FromMilliseconds(32);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct WindowPos
@@ -51,7 +53,9 @@ internal sealed class FirstFrameReveal
     private readonly SubclassProc _proc;
     private readonly DispatcherTimer _fallback;
     private bool _shown;
+    private bool _contentLoaded;
     private int _frames;
+    private Stopwatch? _renderingClock;
 
     private FirstFrameReveal(Window window)
     {
@@ -59,6 +63,12 @@ internal sealed class FirstFrameReveal
         // Held in a field: the subclass calls into this delegate long after Attach returns.
         _proc = OnWindowMessage;
         SetWindowSubclass(_hwnd, _proc, 1, 0);
+
+        // Frames rendered before the content loads are empty ones, so they do not count.
+        if (window.Content is FrameworkElement content)
+        {
+            content.Loaded += OnContentLoaded;
+        }
 
         CompositionTarget.Rendering += OnRendering;
 
@@ -71,11 +81,19 @@ internal sealed class FirstFrameReveal
     /// <summary>Call after the window and its content exist, before <see cref="Window.Activate"/>.</summary>
     public static void Attach(Window window) => _ = new FirstFrameReveal(window);
 
+    private void OnContentLoaded(object sender, RoutedEventArgs e)
+    {
+        ((FrameworkElement)sender).Loaded -= OnContentLoaded;
+        _contentLoaded = true;
+    }
+
     private void OnRendering(object? sender, object e)
     {
-        // Rendering fires before the frame it announces is composed; the first frames of a cold start
-        // still go out half empty, so let a couple through before showing the window.
-        if (++_frames < FramesBeforeShow)
+        // Rendering fires before the frame it announces is composed, and the first frames of a cold start
+        // still go out half empty. Both limits are needed: frame counts alone are refresh-rate dependent
+        // (two frames are 33 ms at 60 Hz and 8 ms at 240 Hz), so the wait is also measured in time.
+        _renderingClock ??= Stopwatch.StartNew();
+        if (!_contentLoaded || ++_frames < MinimumFramesBeforeShow || _renderingClock.Elapsed < MinimumRevealWait)
         {
             return;
         }
