@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -29,6 +30,8 @@ public sealed partial class MainWindow : Window
         _mainPage.SettingsRequested += OnSettingsRequested;
         ShowSounds();
         RootFrame.Loaded += OnRootFrameLoaded;
+        ResizeToDefault();
+        FirstFrameReveal.Attach(this);
     }
 
     private void OnSettingsRequested(object? sender, EventArgs args)
@@ -57,14 +60,21 @@ public sealed partial class MainWindow : Window
             _xamlRoot.Changed += OnXamlRootChanged;
         }
 
-        // AppWindow sizes are physical pixels, so the logical size must be scaled by the DPI.
-        var scale = _xamlRoot?.RasterizationScale ?? 1;
+        UpdateMinimumSize();
+    }
+
+    // AppWindow sizes are physical pixels, so the logical size must be scaled by the DPI. Doing it before
+    // the window is shown keeps the resize out of the startup animation.
+    private void ResizeToDefault()
+    {
+        var scale = GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this)) / 96.0;
         AppWindow.Resize(new SizeInt32(
             (int)Math.Round(DefaultWindowWidth * scale),
             (int)Math.Round(DefaultWindowHeight * scale)));
-
-        UpdateMinimumSize();
     }
+
+    [DllImport("user32.dll")]
+    private static extern int GetDpiForWindow(nint hwnd);
 
     private void OnXamlRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) =>
         UpdateMinimumSize();
