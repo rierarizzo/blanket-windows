@@ -5,23 +5,26 @@ requests are welcome, but the project intentionally stays small.
 
 ## Before submitting a change
 
-1. Build the solution:
+1. Build and run the app:
 
    ```powershell
-   dotnet build Blanket.sln -p:Platform=x64
+   cargo build -p blanket
+   cargo run -p blanket
    ```
 
 2. Run the tests:
 
    ```powershell
-   dotnet test tests/Blanket.Core.Tests/Blanket.Core.Tests.csproj
-   dotnet test tests/Blanket.Tests/Blanket.Tests.csproj
+   cargo test
    ```
 
-3. Keep UI changes consistent with WinUI, Windows 11 accessibility and the
-   existing MVVM/service structure.
-4. For new sounds, include the source URL, author and license, and update
-   `SOUNDS_LICENSING.md`.
+3. Keep UI code in `crates/blanket-app` and non-UI behavior in
+   `crates/blanket-core`. New logic in the core should have a unit test.
+4. Keep UI changes consistent with WinUI 3, Windows 11 accessibility and the
+   existing component/controller structure.
+5. For new sounds, include the source URL, author and license, and update
+   `SOUNDS_LICENSING.md`. Add the embedded file to
+   `crates/blanket-app/src/assets.rs` and `blanket-core`'s built-in sound list.
 
 By contributing, you agree that your contribution is licensed under
 GPL-3.0-or-later.

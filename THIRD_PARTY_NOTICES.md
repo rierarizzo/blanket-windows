@@ -14,13 +14,14 @@ This repository is an unofficial project built on top of the following work.
 
 ## Runtime dependencies
 
-- **NAudio.Core 3.3.0** — MIT
-- **NAudio.Wasapi 3.3.0** — MIT
-- **NAudio.Vorbis 3.0.0** — MIT
-- **NVorbis 0.10.5** — MIT
-- **CommunityToolkit.Mvvm 8.4.2** — MIT
-- **Microsoft.Extensions.DependencyInjection 10.0.15** — MIT
-- **Microsoft.WindowsAppSDK 2.7.0** — Microsoft Software License Terms
+- **windows-reactor 0.101.0** — MIT OR Apache-2.0
+- **windows / windows-core and related windows-* crates 0.101.0** —
+  MIT OR Apache-2.0
+- **lewton 0.10.2** — MIT OR Apache-2.0
+- **ogg 0.8.0** — BSD-3-Clause
+- **serde / serde_json 1.x** — MIT OR Apache-2.0
+- **Windows App Runtime 2.6.4** — staged beside the executable by
+  `windows-reactor-setup` and subject to the Microsoft Software License Terms
 
-Test and build-time dependencies, including MSTest, Windows SDK BuildTools and
-WinApp CLI, remain under their respective licenses.
+Build-time dependencies, including `windows-reactor-setup 0.101.0`, remain
+under their respective licenses.

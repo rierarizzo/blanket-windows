@@ -1,0 +1,18 @@
+[package]
+name = "blanket"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "blanket"
+path = "src/main.rs"
+
+[dependencies]
+blanket-core = { path = "../blanket-core" }
+windows-reactor.workspace = true
+windows-core.workspace = true
+
+[build-dependencies]
+windows-reactor-setup = "0.101"

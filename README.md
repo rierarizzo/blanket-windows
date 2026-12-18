@@ -5,7 +5,8 @@
 > contributors: <https://github.com/rafaelmardojai/blanket>
 
 A native Windows 11 rewrite of [Blanket](https://github.com/rafaelmardojai/blanket),
-built with WinUI 3 and Windows App SDK.
+built in Rust with [windows-reactor](https://docs.rs/windows-reactor/latest/windows_reactor/)
+(WinUI 3) and WASAPI.
 
 <p align="center">
   <img
@@ -16,44 +17,50 @@ built with WinUI 3 and Windows App SDK.
 
 ## Status
 
-Early milestone. The app includes all 14 built-in Blanket sounds, mixed from a
-single WASAPI output with independent volume controls and persisted state.
-Sounds with a different sample rate are resampled to the mixer format.
+The app includes all 14 built-in Blanket sounds, mixed from a single WASAPI
+output with independent volume controls and persisted state. Sounds with a
+different sample rate are resampled to the output device format, and all sound
+and icon assets are embedded in the executable. Closing the window while audio
+plays keeps the sounds running in the notification area; closing it while
+silent exits the app.
 
 ## Requirements
 
 - Windows 11 22H2 or later
-- .NET 10 SDK
-- Developer Mode enabled for local packaged deployment
-- WinApp CLI: `winget install Microsoft.winappcli --source winget`
+- Rust 1.95 or later with the `x86_64-pc-windows-msvc` toolchain
+- Network access on the first build (the build script stages a private Windows
+  App Runtime 2.6.4 beside the executable via `windows-reactor-setup`)
 
 ## Build and run
 
 ```powershell
-dotnet build Blanket.sln -p:Platform=x64
-dotnet run --project src/Blanket/Blanket.csproj -p:Platform=x64
+cargo run -p blanket
 ```
 
-WinApp CLI 0.8 enables its experimental DevTools toolbar on `dotnet run`.
-Disable it for a normal app launch:
+Build a release executable (distribute the whole output directory with its
+staged runtime files):
 
 ```powershell
-dotnet run --project src/Blanket/Blanket.csproj -p:Platform=x64 -p:WinAppRunDevTools=off
+cargo build --release -p blanket
 ```
+
+The app stores its settings in `%LOCALAPPDATA%\Blanket\state.json`.
 
 ## Tests
 
 ```powershell
-dotnet test tests/Blanket.Core.Tests/Blanket.Core.Tests.csproj
-dotnet test tests/Blanket.Tests/Blanket.Tests.csproj
+cargo test
 ```
 
 ## Project layout
 
-- `src/Blanket`: WinUI views, ViewModels and dependency-injection setup.
-- `src/Blanket.Core`: audio mixing and local state persistence.
-- `tests/Blanket.Core.Tests`: unit tests for audio and persistence.
-- `tests/Blanket.Tests`: unit tests for the ViewModels.
+- `crates/blanket-core`: domain models, JSON state store, Vorbis decoding,
+  pure DSP mixer (looping, resampling, smoothed volume), WASAPI output and the
+  UI-independent application controller.
+- `crates/blanket-app`: windows-reactor window, views, notification icon and
+  embedded assets.
+- `tests` inside `blanket-core`: unit and integration tests for mixing,
+  persistence, audio source errors and controller behavior.
 
 ## Attribution and licensing
 
