@@ -96,7 +96,6 @@ impl Default for PersistedAppState {
 /// In-memory application state.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppState {
-    pub schema_version: u32,
     pub master_volume: f32,
     pub theme: Theme,
     pub backdrop: Backdrop,
@@ -106,7 +105,6 @@ pub struct AppState {
 impl Default for AppState {
     fn default() -> Self {
         Self {
-            schema_version: CURRENT_SCHEMA_VERSION,
             master_volume: 0.7,
             theme: Theme::System,
             backdrop: Backdrop::Mica,
@@ -118,7 +116,6 @@ impl Default for AppState {
 impl AppState {
     pub fn normalized(self) -> Self {
         Self {
-            schema_version: CURRENT_SCHEMA_VERSION,
             master_volume: self.master_volume.clamp(0.0, 1.0),
             theme: self.theme,
             backdrop: self.backdrop,

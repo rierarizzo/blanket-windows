@@ -31,7 +31,6 @@ fn save_and_load_round_trips_state() {
     };
     store.save(&state).unwrap();
     let loaded = JsonStateStore::new(&path).load();
-    assert_eq!(loaded.schema_version, 1);
     assert!((loaded.master_volume - 0.42).abs() < 1e-6);
     assert_eq!(loaded.theme, Theme::Dark);
     assert_eq!(loaded.backdrop, Backdrop::Solid);
@@ -52,7 +51,6 @@ fn load_invalid_json_returns_defaults() {
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(&path, "this is not json").unwrap();
     let loaded = JsonStateStore::new(&path).load();
-    assert_eq!(loaded.schema_version, 1);
     assert!((loaded.master_volume - 0.7).abs() < 1e-6);
     assert!(loaded.sounds.is_empty());
     let _ = std::fs::remove_dir_all(path.parent().unwrap());

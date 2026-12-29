@@ -1,8 +1,6 @@
 use crate::assets::icon_svg;
-use blanket_core::AudioEvent;
 use blanket_core::controller::{AppSnapshot, SharedController, SoundView};
 use blanket_core::models::{Backdrop, Theme};
-use std::sync::Arc;
 use windows_reactor::*;
 
 const DEFAULT_WIDTH: f64 = 960.0;
@@ -37,7 +35,6 @@ pub enum WindowMessage {
     ThemeIndex(Option<usize>),
     BackdropIndex(Option<usize>),
     WindowSize(WindowSize),
-    AudioEvent(AudioEvent),
 }
 
 pub struct MainWindow {
@@ -55,14 +52,7 @@ impl Component for MainWindow {
     type Input = MainWindowInput;
     type Message = WindowMessage;
 
-    fn create(input: &MainWindowInput, context: &ComponentContext<Self>) -> Self {
-        let completion = context.completion();
-        let audio = input.controller.borrow().audio();
-        audio.set_event_handler(Some(Arc::new(move |event| {
-            let _ = completion
-                .clone()
-                .complete(WindowMessage::AudioEvent(event));
-        })));
+    fn create(input: &MainWindowInput, _context: &ComponentContext<Self>) -> Self {
         let (wide, columns) = layout_for_width(DEFAULT_WIDTH);
         Self {
             controller: input.controller.clone(),
@@ -127,10 +117,6 @@ impl Component for MainWindow {
                 let (wide, columns) = layout_for_width(size.width);
                 self.wide = wide;
                 self.columns = columns;
-            }
-            WindowMessage::AudioEvent(event) => {
-                self.controller.borrow_mut().on_audio_event(event);
-                self.publish();
             }
         }
     }
@@ -316,7 +302,7 @@ impl MainWindow {
 
         let error_message = self.snapshot.error.clone().unwrap_or_default();
         let info_bar = InfoBar::new()
-            .title("Audio unavailable")
+            .title("Something went wrong")
             .message(error_message)
             .severity(InfoBarSeverity::Error)
             .is_closable(false)
@@ -351,7 +337,6 @@ impl MainWindow {
 
 impl Drop for MainWindow {
     fn drop(&mut self) {
-        self.controller.borrow().audio().set_event_handler(None);
         if let Some(closed) = self.closed.take() {
             closed.call(());
         }

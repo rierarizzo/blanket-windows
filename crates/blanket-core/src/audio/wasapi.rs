@@ -611,3 +611,39 @@ fn write_i16(destination: &mut [i16], stereo: &[f32], channels: usize) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{write_f32, write_i16};
+
+    #[test]
+    fn write_f32_handles_mono_stereo_and_multichannel() {
+        let stereo = [0.25, -0.5, 0.75, 1.0];
+        let mut out = [0.0; 4];
+        write_f32(&mut out, &stereo, 2);
+        assert_eq!(out, stereo);
+
+        let mut mono = [0.0; 2];
+        write_f32(&mut mono, &[1.0, 0.0, -0.5, -0.25], 1);
+        assert_eq!(mono, [0.5, -0.375]);
+
+        let mut multichannel = [0.0; 6];
+        write_f32(&mut multichannel, &stereo, 3);
+        assert_eq!(multichannel, [0.25, -0.5, 0.0, 0.75, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn write_i16_clamps_and_handles_channels() {
+        let mut stereo = [0_i16; 4];
+        write_i16(&mut stereo, &[1.5, -1.5, 0.25, -0.5], 2);
+        assert_eq!(stereo, [32767, -32767, 8192, -16384]);
+
+        let mut mono = [0_i16; 2];
+        write_i16(&mut mono, &[0.25, 0.75, -0.25, -0.75], 1);
+        assert_eq!(mono, [16384, -16384]);
+
+        let mut multichannel = [0_i16; 6];
+        write_i16(&mut multichannel, &[1.5, -1.5, 0.25, 0.5], 3);
+        assert_eq!(multichannel, [32767, -32767, 0, 8192, 16384, 0]);
+    }
+}

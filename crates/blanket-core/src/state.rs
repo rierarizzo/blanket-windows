@@ -41,7 +41,6 @@ impl StateStore for JsonStateStore {
             return AppState::default();
         }
         AppState {
-            schema_version: CURRENT_SCHEMA_VERSION,
             master_volume: persisted.master_volume,
             theme: persisted.theme,
             backdrop: persisted.backdrop,

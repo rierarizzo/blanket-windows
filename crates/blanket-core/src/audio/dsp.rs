@@ -141,9 +141,12 @@ pub(crate) struct Renderer {
 
 impl Renderer {
     pub(crate) fn new(output_rate: u32) -> Self {
+        let output_rate = output_rate.max(1);
+        let mut master = SmoothedGain::new(output_rate, 0.0, FADE_MILLISECONDS);
+        master.set_target(0.7);
         Self {
-            output_rate: output_rate.max(1),
-            master: SmoothedGain::new(output_rate.max(1), 0.7, FADE_MILLISECONDS),
+            output_rate,
+            master,
             tracks: BTreeMap::new(),
         }
     }
@@ -153,7 +156,9 @@ impl Renderer {
         if output_rate != self.output_rate {
             let master_target = self.master.target;
             self.output_rate = output_rate;
-            self.master = SmoothedGain::new(output_rate, master_target, FADE_MILLISECONDS);
+            let mut master = SmoothedGain::new(output_rate, 0.0, FADE_MILLISECONDS);
+            master.set_target(master_target);
+            self.master = master;
             for track in self.tracks.values_mut() {
                 let gain = SmoothedGain::new(
                     output_rate,
@@ -280,6 +285,16 @@ mod tests {
     }
 
     #[test]
+    fn zero_master_volume_stays_silent_from_first_frame() {
+        let mut renderer = Renderer::new(1000);
+        renderer.add_track("loud", Box::new(ConstantSource::new(1000, 1.0)), 1.0, true);
+        renderer.set_master_volume(0.0);
+        let mut output = vec![0.0; 2000];
+        renderer.render(&mut output).unwrap();
+        assert!(output.iter().all(|sample| *sample == 0.0));
+    }
+
+    #[test]
     fn resampling_keeps_constant_signal() {
         let source = ConstantSource::new(22050, 0.5);
         let mut track = Track::new(Box::new(source), 44100, 1.0, true);
@@ -288,6 +303,47 @@ mod tests {
         track.render_add(&mut output, 44100).unwrap();
         assert!(output[0] < 0.01);
         assert!((output[4409] - 0.5).abs() < 0.01);
+    }
+
+    struct SequenceSource {
+        rate: u32,
+        frames: Vec<[f32; 2]>,
+        index: usize,
+    }
+
+    impl FrameSource for SequenceSource {
+        fn sample_rate(&self) -> u32 {
+            self.rate
+        }
+
+        fn next_frame(&mut self) -> Result<[f32; 2], AudioError> {
+            let frame = self.frames[self.index.min(self.frames.len() - 1)];
+            self.index += 1;
+            Ok(frame)
+        }
+    }
+
+    #[test]
+    fn resampling_interpolates_stereo_channels_independently() {
+        let source = SequenceSource {
+            rate: 2,
+            frames: vec![[0.0, 1.0], [1.0, 0.0], [2.0, -1.0]],
+            index: 0,
+        };
+        let mut track = Track::new(Box::new(source), 4, 1.0, true);
+        let mut output = vec![0.0; 8];
+        track.render_add(&mut output, 4).unwrap();
+        let expected = [[0.0, 1.0], [0.5, 0.5], [1.0, 0.0], [1.5, -0.5]];
+        for (actual, expected) in output.as_chunks::<2>().0.iter().zip(expected) {
+            assert!(
+                (actual[0] - expected[0]).abs() < 1e-6,
+                "left was {actual:?}"
+            );
+            assert!(
+                (actual[1] - expected[1]).abs() < 1e-6,
+                "right was {actual:?}"
+            );
+        }
     }
 
     #[test]

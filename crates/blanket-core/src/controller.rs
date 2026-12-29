@@ -63,6 +63,7 @@ pub struct AppController {
     state: AppState,
     is_playing: bool,
     error: Option<String>,
+    save_error: Option<String>,
 }
 
 impl Drop for AppController {
@@ -77,7 +78,10 @@ impl AppController {
         audio: Arc<dyn AudioService>,
         store: Box<dyn StateStore>,
     ) -> Self {
-        let state = store.load().normalized();
+        let mut state = store.load().normalized();
+        state
+            .sounds
+            .retain(|id, _| definitions.iter().any(|definition| definition.id == id));
         let mut controller = Self {
             definitions,
             audio,
@@ -85,6 +89,7 @@ impl AppController {
             state,
             is_playing: false,
             error: None,
+            save_error: None,
         };
         controller.initialize();
         controller
@@ -123,7 +128,7 @@ impl AppController {
             master_volume: self.state.master_volume,
             is_playing: self.is_playing,
             has_active_sounds: self.has_active_sounds(),
-            error: self.error.clone(),
+            error: self.error.clone().or_else(|| self.save_error.clone()),
             theme: self.state.theme,
             backdrop: self.state.backdrop,
         }
@@ -136,6 +141,7 @@ impl AppController {
         }
         self.state.master_volume = volume;
         self.audio.set_master_volume(volume);
+        self.save();
     }
 
     pub fn set_sound_volume(&mut self, sound_id: &str, volume: f32) {
@@ -149,6 +155,7 @@ impl AppController {
         }
         entry.volume = volume;
         self.audio.set_sound_volume(sound_id, volume);
+        self.save();
     }
 
     pub fn set_sound_enabled(&mut self, sound_id: &str, enabled: bool) {
@@ -244,8 +251,13 @@ impl AppController {
         }
     }
 
-    pub fn save(&self) {
-        let _ = self.store.save(&self.state);
+    pub fn save(&mut self) {
+        match self.store.save(&self.state) {
+            Ok(()) => self.save_error = None,
+            Err(error) => {
+                self.save_error = Some(format!("Could not save settings: {error}"));
+            }
+        }
     }
 
     fn initialize(&mut self) {
@@ -385,6 +397,17 @@ mod tests {
         state: Mutex<AppState>,
     }
 
+    struct FailingStore;
+
+    impl StateStore for FailingStore {
+        fn load(&self) -> AppState {
+            AppState::default()
+        }
+        fn save(&self, _: &AppState) -> std::io::Result<()> {
+            Err(std::io::Error::other("disk full"))
+        }
+    }
+
     impl MemoryStore {
         fn new() -> Self {
             Self {
@@ -491,6 +514,59 @@ mod tests {
                 .iter()
                 .all(|sound| sound.id != "rain" || (sound.volume - 0.65).abs() < 1e-6)
         );
+    }
+
+    #[test]
+    fn unknown_saved_sound_is_ignored() {
+        let audio = Arc::new(FakeAudio::new());
+        let store = MemoryStore::new();
+        store.state.lock().unwrap().sounds.insert(
+            "removed".into(),
+            SoundState {
+                is_enabled: true,
+                volume: 0.5,
+            },
+        );
+        let app = AppController::new(BUILT_IN_SOUNDS, audio.clone(), Box::new(store));
+        let snapshot = app.snapshot();
+        assert!(!snapshot.is_playing);
+        assert!(!snapshot.has_active_sounds);
+        assert_eq!(audio.plays(), 0);
+    }
+
+    #[test]
+    fn failed_save_is_reported() {
+        let mut app = AppController::new(
+            BUILT_IN_SOUNDS,
+            Arc::new(FakeAudio::new()),
+            Box::new(FailingStore),
+        );
+        app.set_master_volume(0.42);
+        let snapshot = app.snapshot();
+        assert!(snapshot.error.unwrap().contains("disk full"));
+    }
+
+    #[test]
+    fn volume_changes_save_immediately() {
+        let dir = std::env::temp_dir().join(format!(
+            "blanket-core-volume-save-test-{}",
+            std::process::id()
+        ));
+        let path = dir.join("state.json");
+        let _ = std::fs::remove_dir_all(&dir);
+        {
+            let mut app = AppController::new(
+                BUILT_IN_SOUNDS,
+                Arc::new(FakeAudio::new()),
+                Box::new(JsonStateStore::new(&path)),
+            );
+            app.set_master_volume(0.42);
+            app.set_sound_volume("rain", 0.65);
+            let loaded = JsonStateStore::new(&path).load();
+            assert!((loaded.master_volume - 0.42).abs() < 1e-6);
+            assert!((loaded.sounds["rain"].volume - 0.65).abs() < 1e-6);
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

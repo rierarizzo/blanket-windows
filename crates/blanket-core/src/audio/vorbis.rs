@@ -117,8 +117,8 @@ mod tests {
             .join("../blanket-app/assets/sounds/storm.ogg");
         let data = AudioData::Shared(std::fs::read(path).unwrap().into());
         let mut source = VorbisSource::open(data).unwrap();
-        // Storm is about 12.8 seconds long; decode 15 seconds to cross the rewind.
-        let frames = source.sample_rate as usize * 15;
+        // Storm is about 25.7 seconds long; decode 27 seconds to cross the rewind.
+        let frames = source.sample_rate as usize * 27;
         for _ in 0..frames {
             source.next_frame().unwrap();
         }
